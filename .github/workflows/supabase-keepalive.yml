@@ -1,0 +1,38 @@
+# Genera attività su Supabase più volte al giorno per evitare la
+# sospensione del progetto gratuito (radar-concerti-alto-adige).
+# Supabase richiede "alcune richieste al database ogni giorno".
+#
+# Secrets richiesti (Settings → Secrets and variables → Actions):
+#   SUPABASE_URL              https://svpsyanfvsosnukacpmp.supabase.co
+#   SUPABASE_PUBLISHABLE_KEY  chiave publishable (sb_publishable_...)
+name: Supabase keepalive
+
+on:
+  schedule:
+    - cron: "43 */4 * * *" # ogni 4 ore (6 volte al giorno)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Letture su Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "::error::Configura i secrets SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY"
+            exit 1
+          fi
+          for q in "events?select=id&limit=5" "app_settings?select=*&limit=1" "events?select=id&order=id.desc&limit=1"; do
+            curl --fail-with-body --silent --show-error -o /dev/null \
+              --retry 3 --retry-delay 30 --retry-all-errors \
+              "${SUPABASE_URL%/}/rest/v1/$q" \
+              -H "apikey: $SUPABASE_KEY"
+            echo "ok: $q"
+          done
