@@ -1,6 +1,7 @@
 import { parseDay, isoDay, today, hhmm, dayLong, cap } from './lib/dates.js';
 import { CAT, esc, placeOf } from './lib/events.js';
 import { topEvents } from './lib/likes.js';
+import { requireAccess } from './lib/gate.js';
 
 const $ = (id) => document.getElementById(id);
 const cache = {};
@@ -74,4 +75,4 @@ document.querySelectorAll('[data-period]').forEach((b) => b.addEventListener('cl
   load();
 }));
 
-load();
+requireAccess().then((ok) => ok && load());

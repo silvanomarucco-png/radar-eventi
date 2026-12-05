@@ -5,7 +5,35 @@ import { createClient } from '@supabase/supabase-js';
 const URL = import.meta.env.VITE_SUPABASE_URL || 'https://svpsyanfvsosnukacpmp.supabase.co';
 const KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_ilIYL44z1gP7rM1z_TYg1Q_pxbxlIdg';
 
-export const sb = createClient(URL, KEY);
+// Sito protetto: il codice di accesso (da un link ?accesso=… o dalla password) resta nel browser
+// e viaggia in ogni richiesta nell'header x-site-token, che il database controlla.
+const TOKEN_KEY = 'radarEventi.accesso';
+
+function readAccessToken() {
+  const url = new globalThis.URL(location.href);
+  const fromLink = url.searchParams.get('accesso');
+  if (fromLink) {
+    saveAccessToken(fromLink);
+    url.searchParams.delete('accesso');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+    return fromLink;
+  }
+  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
+}
+
+export function saveAccessToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch { /* navigazione privata: vale per questa visita */ }
+}
+
+export const accessToken = readAccessToken();
+
+export const sb = createClient(URL, KEY, accessToken ? { global: { headers: { 'x-site-token': accessToken } } } : {});
+
+/** Indirizzo del magic link con un codice di accesso */
+export const accessLinkUrl = (token) => `${location.origin}/?accesso=${encodeURIComponent(token)}`;
 
 export const DEFAULT_ALERTS = { month: true, fortnight: true };
 export const DEFAULT_WEEKS = 1;

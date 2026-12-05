@@ -5,6 +5,7 @@ import {
 } from './lib/dates.js';
 import { CAT, ZONE, esc, bookingNotice, bookingReminders, placeOf, groupByDay } from './lib/events.js';
 import { loadLikes, toggleLike, heartSvg } from './lib/likes.js';
+import { requireAccess } from './lib/gate.js';
 
 // Link "Password dimenticata?" arrivato sulla home (Site URL di Supabase): lo passo alla pagina admin
 if (/type=recovery|error_description/.test(location.hash)) location.replace(`/admin.html${location.hash}`);
@@ -317,4 +318,4 @@ document.querySelectorAll('dialog').forEach((dlg) => {
   dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
 });
 
-init();
+requireAccess().then((ok) => ok && init());

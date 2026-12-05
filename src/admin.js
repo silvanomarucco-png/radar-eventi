@@ -1,4 +1,4 @@
-import { sb, loadSettings, loadEvents, DEFAULT_ALERTS, DEFAULT_WEEKS, MAX_WEEKS } from './lib/supabase.js';
+import { sb, accessLinkUrl, loadSettings, loadEvents, DEFAULT_ALERTS, DEFAULT_WEEKS, MAX_WEEKS } from './lib/supabase.js';
 import { parseDay, isoDay, addDays, today, hhmm, dayLong, cap, weekRange, weekStarts } from './lib/dates.js';
 import { ZONE, esc, placeOf, isAutoBooking } from './lib/events.js';
 import { buildWhatsAppText, waPreviewHtml, copyText } from './lib/whatsapp.js';
@@ -33,6 +33,7 @@ async function enter() {
   renderWeeks();
   renderAlerts();
   renderEvents();
+  await loadAccess();
   initWhatsApp();
 }
 
@@ -203,7 +204,7 @@ function renderWhatsApp() {
   const events = horizon.filter((e) => e.date >= first && e.date <= end && (!zone || e.zone === zone));
   waText = buildWhatsAppText({
     start: first, events, alerts: settings.alerts,
-    siteUrl: location.origin + '/',
+    siteUrl: $('waLink').value || location.origin + '/',
     title: zone ? `Eventi a ${ZONE[zone]}` : 'Eventi in Alto Adige',
   });
   $('waPreview').innerHTML = waPreviewHtml(waText);
@@ -212,8 +213,124 @@ function renderWhatsApp() {
   $('waOpen').href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
   $('waMsg').textContent = `${events.length} eventi${tooLong ? '. Testo lungo: usa Copia testo.' : '.'}`;
 }
-['waWeek', 'waZone'].forEach((id) => $(id).addEventListener('change', renderWhatsApp));
+['waWeek', 'waZone', 'waLink'].forEach((id) => $(id).addEventListener('change', renderWhatsApp));
 $('waCopy').addEventListener('click', async () => {
   const ok = await copyText(waText);
   flash($('waMsg'), ok ? 'Testo copiato. Incollalo nella chat.' : 'Copia non riuscita: seleziona il testo a mano.');
+});
+
+/* ---------- Accesso al sito (password e magic link) ---------- */
+
+let access = { enabled: false, has_password: false, password_devices: 0, links: [] };
+const shortDate = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtDate = (ts) => shortDate.format(new Date(ts));
+
+async function loadAccess() {
+  const { data, error } = await sb.rpc('admin_site_access');
+  if (error) {
+    $('accEnabled').disabled = true;
+    $('accState').textContent = 'Non disponibile: esegui di nuovo supabase/setup.sql e supabase/likes.sql nel SQL Editor.';
+    return;
+  }
+  access = data;
+  renderAccess();
+}
+
+function renderAccess() {
+  const active = access.links.filter((l) => !l.revoked_at);
+  $('accEnabled').checked = access.enabled;
+  $('accState').textContent = !access.enabled
+    ? 'Disattivata: il sito è pubblico, password e link non servono.'
+    : access.has_password
+      ? 'Attiva: per entrare servono la password o un magic link.'
+      : 'Attiva, ma senza password: si entra solo con un magic link.';
+
+  const n = access.password_devices;
+  $('accPwHint').textContent = access.has_password
+    ? `Impostata. ${n === 1 ? '1 browser è entrato' : `${n} browser sono entrati`} con la password attuale. Se la cambi, dovranno inserire quella nuova; i magic link restano validi.`
+    : 'Nessuna password: scegline una da dare a chi non ha un magic link.';
+
+  $('accLinks').innerHTML = access.links.map((l) => {
+    const off = !!l.revoked_at;
+    const used = l.uses ? `aperto ${l.uses === 1 ? '1 volta' : `${l.uses} volte`}, l'ultima il ${fmtDate(l.last_used_at)}` : 'mai aperto';
+    const wa = `https://wa.me/?text=${encodeURIComponent(`Ecco il link per vedere gli eventi di Radar Eventi:\n${accessLinkUrl(l.token)}`)}`;
+    const small = 'btn-ghost px-3 py-1.5 text-sm';
+    return `
+      <li class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 ${off ? 'opacity-60' : ''}">
+        <span class="min-w-0 flex-1 basis-60">
+          <span class="block font-semibold leading-snug">${esc(l.label || 'Senza nome')}${off ? ' <span class="tag ml-1 bg-crinale align-middle text-abete">Disattivato</span>' : ''}</span>
+          <span class="block text-sm text-nebbia">Creato il ${fmtDate(l.created_at)} · ${used}</span>
+          ${off ? '' : `<span class="mt-1 block truncate font-mono text-xs text-nebbia">${esc(accessLinkUrl(l.token))}</span>`}
+        </span>
+        <span class="flex flex-wrap gap-2">${off
+          ? `<button type="button" data-acc="on" data-id="${l.id}" class="${small}">Riattiva</button>
+             <button type="button" data-acc="delete" data-id="${l.id}" class="${small} text-porfido">Elimina</button>`
+          : `<button type="button" data-acc="copy" data-id="${l.id}" class="${small}">Copia</button>
+             <a href="${wa}" target="_blank" rel="noopener" class="${small}">WhatsApp</a>
+             <button type="button" data-acc="off" data-id="${l.id}" class="${small} text-porfido">Disattiva</button>`}
+        </span>
+      </li>`;
+  }).join('') || '<li class="py-6 text-nebbia">Nessun magic link creato.</li>';
+
+  // Link nel testo WhatsApp: il sito "nudo" o un magic link
+  const keep = $('waLink').value;
+  $('waLink').innerHTML = [`<option value="">${access.enabled ? 'Sito (chiede la password)' : 'Sito'}</option>`,
+    ...active.map((l) => `<option value="${esc(accessLinkUrl(l.token))}">Magic link · ${esc(l.label || 'Senza nome')}</option>`)].join('');
+  if ([...$('waLink').options].some((o) => o.value === keep)) $('waLink').value = keep;
+  renderWhatsApp();
+}
+
+$('accEnabled').addEventListener('change', async () => {
+  const on = $('accEnabled').checked;
+  if (on && !access.has_password && !access.links.some((l) => !l.revoked_at)
+      && !confirm('Non ci sono ancora password né magic link: nessuno, tranne te, potrà vedere il sito. Attivo lo stesso?')) {
+    $('accEnabled').checked = false;
+    return;
+  }
+  $('accEnabled').disabled = true;
+  const { error } = await sb.rpc('admin_set_site_access', { p_enabled: on, p_password: null });
+  $('accEnabled').disabled = false;
+  if (error) { $('accEnabled').checked = !on; return flash($('accMsg'), `Non salvato: ${error.message}`); }
+  access.enabled = on;
+  renderAccess();
+  flash($('accMsg'), on ? 'Salvato. Il sito ora è protetto.' : 'Salvato. Il sito ora è pubblico.');
+});
+
+$('accPwForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pw = $('accPw').value;
+  if (pw.trim().length < 4) return flash($('accPwMsg'), 'Usa almeno 4 caratteri.');
+  const { error } = await sb.rpc('admin_set_site_access', { p_enabled: null, p_password: pw });
+  if (error) return flash($('accPwMsg'), `Password non salvata: ${error.message}`);
+  $('accPw').value = '';
+  await loadAccess();
+  flash($('accPwMsg'), access.enabled ? 'Password salvata.' : 'Password salvata. Attiva «Proteggi il sito» per renderla necessaria.');
+});
+
+$('accLinkForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const { data, error } = await sb.rpc('admin_create_access_link', { p_label: $('accLabel').value });
+  if (error) return flash($('accLinkMsg'), `Link non creato: ${error.message}`);
+  $('accLabel').value = '';
+  access.links.unshift(data);
+  renderAccess();
+  const ok = await copyText(accessLinkUrl(data.token));
+  flash($('accLinkMsg'), ok ? 'Link creato e copiato: incollalo dove vuoi.' : 'Link creato: usa Copia o WhatsApp.');
+});
+
+$('accLinks').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-acc]'); if (!b) return;
+  const link = access.links.find((l) => l.id === b.dataset.id); if (!link) return;
+  const act = b.dataset.acc;
+  if (act === 'copy') {
+    const ok = await copyText(accessLinkUrl(link.token));
+    return flash($('accLinkMsg'), ok ? `Link «${link.label || 'Senza nome'}» copiato.` : 'Copia non riuscita: seleziona il link a mano.');
+  }
+  if (act === 'off' && !confirm(`Disattivo il link «${link.label || 'Senza nome'}»? Chi lo usa non potrà più entrare (puoi riattivarlo dopo).`)) return;
+  if (act === 'delete' && !confirm('Elimino definitivamente questo link?')) return;
+  b.disabled = true;
+  const { error } = await sb.rpc('admin_update_access_link', { p_id: link.id, p_revoke: act === 'delete' ? null : act === 'off' });
+  if (error) { b.disabled = false; return flash($('accLinkMsg'), `Non salvato: ${error.message}`); }
+  await loadAccess();
+  flash($('accLinkMsg'), act === 'off' ? 'Link disattivato.' : act === 'on' ? 'Link riattivato.' : 'Link eliminato.');
 });

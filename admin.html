@@ -61,6 +61,7 @@
         <a href="#avvisi" class="chip shrink-0">Avvisi prenotazione</a>
         <a href="#prenotazioni" class="chip shrink-0">Eventi da prenotare</a>
         <a href="#whatsapp" class="chip shrink-0">Testo WhatsApp</a>
+        <a href="#accesso" class="chip shrink-0">Accesso al sito</a>
       </nav>
 
       <section id="settimane" class="mt-8 scroll-mt-20">
@@ -126,9 +127,49 @@
             <label class="grid gap-1 text-sm font-semibold">Zona
               <select id="waZone" class="rounded-lg border border-crinale bg-white px-3 py-2.5 text-base font-normal"></select>
             </label>
+            <label class="grid gap-1 text-sm font-semibold">Link al sito nel messaggio
+              <select id="waLink" class="rounded-lg border border-crinale bg-white px-3 py-2.5 text-base font-normal"></select>
+            </label>
             <button id="waCopy" class="btn-primary mt-2">Copia testo</button>
             <a id="waOpen" target="_blank" rel="noopener" class="btn-ghost">Apri in WhatsApp</a>
             <p id="waMsg" class="min-h-5 text-sm text-nebbia" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="accesso" class="mt-14 scroll-mt-20">
+        <h2 class="font-display text-3xl font-extrabold">Accesso al sito</h2>
+        <p class="mt-1 max-w-[60ch] text-nebbia">Con la protezione attiva, per vedere agenda e classifica serve la password oppure un magic link. Il magic link fa entrare senza password e resta valido finché non lo disattivi. Tu, da admin, entri sempre.</p>
+
+        <label class="mt-5 flex cursor-pointer items-start gap-4 rounded-2xl border border-crinale bg-white p-5 has-checked:border-abete">
+          <input id="accEnabled" type="checkbox" class="mt-1 size-5 accent-porfido">
+          <span>
+            <span class="block font-semibold">Proteggi il sito</span>
+            <span id="accState" class="mt-1 block text-[0.9375rem] text-nebbia"></span>
+          </span>
+        </label>
+        <p id="accMsg" class="mt-3 min-h-5 text-sm text-nebbia" aria-live="polite"></p>
+
+        <div class="mt-6 grid gap-10 lg:grid-cols-[20rem_minmax(0,1fr)]">
+          <form id="accPwForm" class="grid content-start gap-3">
+            <h3 class="font-display text-2xl font-extrabold">Password</h3>
+            <p id="accPwHint" class="text-[0.9375rem] text-nebbia"></p>
+            <label class="grid gap-1 text-sm font-semibold">Nuova password
+              <input id="accPw" type="text" autocomplete="off" spellcheck="false" minlength="4" required class="rounded-lg border border-crinale bg-white px-3 py-2.5 text-base font-normal">
+            </label>
+            <button class="btn-primary">Salva password</button>
+            <p id="accPwMsg" class="min-h-5 text-sm text-nebbia" aria-live="polite"></p>
+          </form>
+
+          <div class="min-w-0">
+            <h3 class="font-display text-2xl font-extrabold">Magic link</h3>
+            <p class="text-[0.9375rem] text-nebbia">Crea un link per ogni persona o gruppo, così puoi disattivarlo senza toccare gli altri.</p>
+            <form id="accLinkForm" class="mt-3 flex flex-wrap gap-3">
+              <input id="accLabel" type="text" maxlength="80" placeholder="Per chi è? Es. Gruppo WhatsApp, Anna" class="min-w-0 flex-1 rounded-full border border-crinale bg-white px-4 py-2.5">
+              <button class="btn-primary">Crea link</button>
+            </form>
+            <p id="accLinkMsg" class="mt-2 min-h-5 text-sm text-nebbia" aria-live="polite"></p>
+            <ul id="accLinks" class="mt-1 divide-y divide-crinale border-y border-crinale"></ul>
           </div>
         </div>
       </section>
