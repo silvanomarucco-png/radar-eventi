@@ -132,10 +132,10 @@ begin
   if not public.is_admin() then raise exception 'solo admin'; end if;
   if p_password is not null then
     if length(p_password) < 4 then raise exception 'La password deve avere almeno 4 caratteri'; end if;
-    update public.site_access set password_hash = extensions.crypt(p_password, extensions.gen_salt('bf'));
+    update public.site_access set password_hash = extensions.crypt(p_password, extensions.gen_salt('bf')) where id;
     update public.access_links set revoked_at = now() where kind = 'password' and revoked_at is null;
   end if;
-  update public.site_access set enabled = coalesce(p_enabled, enabled), updated_at = now();
+  update public.site_access set enabled = coalesce(p_enabled, enabled), updated_at = now() where id;  -- Supabase rifiuta UPDATE senza WHERE
 end;
 $$;
 
