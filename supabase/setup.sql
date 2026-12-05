@@ -172,7 +172,7 @@ $$;
 
 revoke execute on function public.site_token(), public.site_access_ok(), public.site_access_status(),
   public.site_login(text), public.admin_site_access(), public.admin_set_site_access(boolean, text),
-  public.admin_create_access_link(text), public.admin_update_access_link(uuid, boolean) from public;
+  public.admin_create_access_link(text), public.admin_update_access_link(uuid, boolean) from public, anon, authenticated;
 grant execute on function public.site_token(), public.site_access_ok(), public.site_access_status(),
   public.site_login(text) to anon, authenticated;
 grant execute on function public.admin_site_access(), public.admin_set_site_access(boolean, text),
