@@ -6,6 +6,7 @@ del Radar (`radar-concerti-alto-adige`), con un pannello admin e il testo pronto
 - `/` sito pubblico
 - `/classifica` gli eventi con più mi piace
 - `/admin` gestione (settimane visibili, avvisi di prenotazione, eventi da prenotare, testo WhatsApp, accesso al sito)
+- `/contatti` modulo contatti, `/privacy` e `/cookie` pagine legali
 
 Il testo WhatsApp si prepara solo in `/admin`; il sito pubblico non lo mostra.
 
@@ -28,7 +29,9 @@ npm run build      # genera dist/
    `insert into public.admins (email) values ('tua@email.it');`
 3. Per i mi piace esegui anche `supabase/likes.sql` (tabella `event_likes` e funzioni
    `likes_for`, `toggle_like`, `top_events`).
-4. Authentication › Users › Add user: crea l'utente con la stessa email e una password.
+4. Per il modulo contatti esegui `supabase/contatti.sql` (tabelle `contact_messages` e
+   `newsletter_subscribers`, leggibili solo dagli admin, e funzione `submit_contact`).
+5. Authentication › Users › Add user: crea l'utente con la stessa email e una password.
 
 ## Deploy su Netlify
 
@@ -82,3 +85,25 @@ propria (WhatsApp li rende cliccabili), avviso di prenotazione se attivo, link a
 - La password è salvata cifrata (bcrypt, `pgcrypto`); un tentativo sbagliato risponde dopo 1 secondo.
 - Limite: la tabella `events` e la vista `events_app` restano leggibili con la chiave pubblica perché
   le usa l'app del Radar Concerti. La protezione copre il sito, non quei dati grezzi.
+
+## Privacy e GDPR (privacy by design)
+
+```
+partials/footer-legale.html   footer con dati societari, link alle policy e "Preferenze cookie" (incluso in ogni pagina in fase di build)
+src/consent.js                banner cookie e blocco preventivo, JavaScript puro
+contatti.html + src/contatti.js  modulo contatti minimizzato
+privacy.html, cookie.html     template delle policy con segnaposto [TRA PARENTESI QUADRE]
+supabase/contatti.sql         tabelle e funzione del modulo contatti (conservazione 12 mesi)
+netlify.toml                  Content-Security-Policy: risorse solo da questo dominio e da Supabase (UE)
+```
+
+- **Nessuna risorsa esterna.** Font installati con `@fontsource` e serviti da `dist/assets`; icone SVG inline;
+  la CSP blocca qualunque CDN aggiunto per errore. Unica connessione esterna: Supabase, regione `eu-central-1` (Francoforte).
+- **Blocco preventivo.** Uno script non tecnico si scrive `<script type="text/plain" data-consent="statistiche" data-src="…">`
+  (oppure `<template data-consent="marketing">` per iframe): parte solo dopo il consenso. Da codice: `onConsent('statistiche', fn)`.
+  Accetta / Rifiuta / Personalizza hanno la stessa classe `btn-consent`; la × rifiuta; la scelta scade dopo 6 mesi.
+  Se aggiungi un servizio: categoria in `CATEGORIES`, dominio nella CSP, riga nella Cookie policy, nuova `POLICY_VERSION`.
+- **Modulo contatti.** Solo email e messaggio; casella informativa obbligatoria e mai pre-spuntata; casella avvisi email
+  facoltativa e separata. Si salvano versione dell'informativa e data come prova.
+- **Mi piace.** Il codice casuale del browser nasce solo al primo "mi piace", non alla visita.
+- **Prima di pubblicare** sostituisci tutti i `[SEGNAPOSTO]` in `partials/footer-legale.html`, `privacy.html` e `cookie.html`.

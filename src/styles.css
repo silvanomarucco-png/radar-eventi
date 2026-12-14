@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Font ospitati sul nostro dominio (pacchetti @fontsource, finiscono in dist/assets):
+   nessuna richiesta a Google Fonts o ad altri CDN, quindi nessun IP inviato a terzi. */
+@import "@fontsource/big-shoulders-display/600";
+@import "@fontsource/big-shoulders-display/800";
+@import "@fontsource/big-shoulders-display/900";
+@import "@fontsource-variable/instrument-sans/wght";
+
 @theme {
   --color-calcare: #F4F5F2;     /* sfondo: calcare dolomitico, freddo */
   --color-abete: #15302A;       /* testo: verde abete profondo */
@@ -11,7 +18,7 @@
   --color-whatsapp: #1F8F55;
 
   --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
-  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
 }
 
 @layer base {
@@ -38,3 +45,24 @@
 /* Unico momento animato: la data della settimana entra al cambio settimana */
 @keyframes rise { from { opacity: 0; transform: translateY(.25em); } to { opacity: 1; transform: none; } }
 .rise { animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
+
+/* ---------- Footer legale ---------- */
+.legal-footer a, .legal-footer button.link { @apply font-semibold text-abete underline decoration-crinale underline-offset-4 hover:decoration-abete; }
+
+/* ---------- Banner cookie ----------
+   I tre pulsanti hanno la stessa classe: stessa dimensione, colore e peso (linee guida del Garante 10/6/2021). */
+@utility btn-consent { @apply btn w-full border-2 border-abete bg-white text-abete hover:bg-abete hover:text-white; }
+.consent-banner { @apply fixed inset-x-0 bottom-0 z-[60] border-t border-crinale bg-white text-abete shadow-[0_-8px_30px_rgb(21_48_42/0.12)]; }
+.consent-banner[hidden] { display: none; }
+
+/* ---------- Pagine legali ---------- */
+.prose-legal h2 { @apply mt-10 font-display text-3xl font-extrabold; }
+.prose-legal h3 { @apply mt-6 text-lg font-semibold; }
+.prose-legal p, .prose-legal ul, .prose-legal table { @apply mt-3 max-w-[70ch]; }
+.prose-legal ul { @apply list-disc pl-6; }
+.prose-legal li { @apply mt-1; }
+.prose-legal a { @apply font-semibold text-porfido underline underline-offset-4; }
+.prose-legal table { @apply w-full max-w-none border-collapse text-[0.9375rem]; }
+.prose-legal th, .prose-legal td { @apply border border-crinale bg-white p-2.5 text-left align-top; }
+.prose-legal th { @apply bg-calcare font-semibold; }
+.prose-legal mark { @apply rounded bg-enrosadira/70 px-1 text-abete; }

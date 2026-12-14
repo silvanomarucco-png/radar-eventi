@@ -2,22 +2,26 @@ import { sb } from './supabase.js';
 
 const KEY = 'radarEventi.voter';
 
-/** Identificativo casuale di questo browser: un solo "mi piace" per evento */
-export function voterId() {
+/**
+ * Identificativo casuale di questo browser: un solo "mi piace" per evento.
+ * Privacy by default: viene creato solo al primo "mi piace" (servizio chiesto dall'utente),
+ * non alla semplice visita. Non contiene dati personali e non è condiviso con terzi.
+ */
+export function voterId({ create = true } = {}) {
   try {
     let id = localStorage.getItem(KEY);
-    if (!id) { id = crypto.randomUUID(); localStorage.setItem(KEY, id); }
-    return id;
+    if (!id && create) { id = crypto.randomUUID(); localStorage.setItem(KEY, id); }
+    return id || voterId.fallback || null;
   } catch {
     // Senza localStorage (navigazione privata bloccata) il voto vale per questa visita
-    return (voterId.fallback ||= crypto.randomUUID());
+    return create ? (voterId.fallback ||= crypto.randomUUID()) : voterId.fallback || null;
   }
 }
 
 /** Mappa id evento -> { likes, liked } */
 export async function loadLikes(ids) {
   if (!ids.length) return {};
-  const { data, error } = await sb.rpc('likes_for', { p_ids: ids, p_voter: voterId() });
+  const { data, error } = await sb.rpc('likes_for', { p_ids: ids, p_voter: voterId({ create: false }) });
   if (error) throw error;
   return Object.fromEntries((data || []).map((r) => [r.event_id, { likes: Number(r.likes), liked: r.liked }]));
 }
