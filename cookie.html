@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cookie policy · Radar Eventi</title>
+  <meta name="description" content="Quali cookie e strumenti simili usa Radar Eventi e come gestire il consenso.">
+  <meta name="theme-color" content="#F4F5F2">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/styles.css">
+  <script type="module" src="/src/consent.js"></script>
+</head>
+<body>
+  <header class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-5 sm:px-6">
+    <a href="/" class="font-display text-2xl font-extrabold tracking-tight">Radar Eventi</a>
+    <a href="/" class="btn-ghost px-4 py-2 text-sm">Torna all'agenda</a>
+  </header>
+
+  <!--
+    TEMPLATE: sostituisci ogni testo tra [PARENTESI QUADRE].
+    Ogni volta che aggiungi uno strumento (statistiche, mappe, video…): aggiungilo alla tabella,
+    bloccalo con data-consent (vedi src/consent.js) e cambia POLICY_VERSION, così il banner ricompare.
+  -->
+  <main class="prose-legal mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+    <h1 class="pt-8 font-display text-[clamp(3rem,10vw,6rem)] font-black leading-none text-porfido sm:pt-12">Cookie policy</h1>
+    <p class="text-nebbia">Ai sensi dell'art. 122 del D.Lgs. 196/2003 e delle Linee guida del Garante sui cookie e altri strumenti di tracciamento del 10 giugno 2021. Ultimo aggiornamento: 14 dicembre 2026.</p>
+    <p>Titolare: Silvano Marucco, <mark>[SEDE LEGALE]</mark>, P.IVA <mark>[PARTITA IVA]</mark>, email <mark>[EMAIL PRIVACY]</mark>. Per tutto il resto vale la <a href="/privacy.html">Privacy policy</a>.</p>
+
+    <h2>Cosa sono</h2>
+    <p>Cookie e strumenti simili (come il <em>localStorage</em>) sono piccoli dati che il sito salva nel tuo browser. Quelli <strong>tecnici</strong> servono a far funzionare il sito e non richiedono consenso. Quelli di <strong>statistica</strong> e <strong>marketing</strong> si attivano solo se li accetti.</p>
+
+    <h2>Le tue scelte</h2>
+    <p>Alla prima visita un banner ti chiede cosa accettare: “Accetta tutto”, “Rifiuta tutto” e “Personalizza” hanno lo stesso peso, e chiudere il banner con la × equivale a rifiutare. Finché non scegli, nessuno strumento non tecnico viene caricato; scorrere o continuare a navigare non vale come consenso.</p>
+    <p>La scelta vale 6 mesi, poi te la richiediamo. Puoi cambiarla o revocarla in qualsiasi momento:</p>
+    <p><button type="button" data-consent-open class="btn-primary">Apri le preferenze cookie</button></p>
+    <p>Il link “Preferenze cookie” è anche in fondo a ogni pagina. Revocando il consenso cancelliamo i relativi cookie e ricarichiamo la pagina.</p>
+
+    <h2>Strumenti tecnici (sempre attivi)</h2>
+    <table>
+      <thead><tr><th scope="col">Nome</th><th scope="col">Tipo</th><th scope="col">A cosa serve</th><th scope="col">Durata</th></tr></thead>
+      <tbody>
+        <tr><td><code>radarEventi.consenso</code></td><td>localStorage, prima parte</td><td>Ricorda le tue scelte sui cookie</td><td>6 mesi</td></tr>
+        <tr><td><code>radarEventi.voter</code></td><td>localStorage, prima parte</td><td>Codice casuale creato solo al tuo primo “mi piace”, per contarlo una volta sola</td><td>Finché cancelli i dati del browser</td></tr>
+        <tr><td><code>radarEventi.accesso</code></td><td>localStorage, prima parte</td><td>Codice di accesso, solo quando il sito è riservato</td><td>Finché cancelli i dati del browser o il codice viene disattivato</td></tr>
+        <tr><td><code>sb-…-auth-token</code></td><td>localStorage, prima parte</td><td>Sessione di accesso, solo per gli amministratori nell'area di gestione</td><td>Fino all'uscita (logout)</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Statistiche (con consenso)</h2>
+    <p>Oggi il sito non usa strumenti di statistica. <mark>[SE NE AGGIUNGI UNO: nome del servizio, fornitore, cookie usati, durata, eventuale trasferimento extra-UE, link alla sua informativa]</mark></p>
+
+    <h2>Marketing e contenuti di altri siti (con consenso)</h2>
+    <p>Oggi il sito non usa cookie di marketing né incorpora mappe, video o contenuti social. Font e programmi sono ospitati sul nostro dominio, quindi aprendo le pagine il tuo indirizzo IP non viene inviato a servizi terzi come Google Fonts o CDN. <mark>[SE NE AGGIUNGI UNO: come sopra]</mark></p>
+
+    <h2>Gestione dal browser</h2>
+    <p>Puoi anche cancellare o bloccare cookie e dati dei siti dalle impostazioni del browser (Chrome, Firefox, Safari, Edge). Bloccando gli strumenti tecnici alcune funzioni, come i “mi piace”, potrebbero non funzionare.</p>
+  </main>
+
+  <footer class="mx-auto max-w-6xl border-t border-crinale px-4 py-8 text-sm text-nebbia sm:px-6">
+    <!-- @include footer-legale -->
+  </footer>
+</body>
+</html>

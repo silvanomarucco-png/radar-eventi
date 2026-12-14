@@ -19,3 +19,30 @@
   for = "/admin.html"
   [headers.values]
     X-Robots-Tag = "noindex"
+
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy.html"
+  status = 200
+
+[[redirects]]
+  from = "/cookie"
+  to = "/cookie.html"
+  status = 200
+
+[[redirects]]
+  from = "/contatti"
+  to = "/contatti.html"
+  status = 200
+
+# Privacy by design: il browser può caricare risorse solo da questo dominio e dal database
+# Supabase (UE, Francoforte). Font, icone, script o iframe da CDN e servizi esterni vengono
+# bloccati anche se qualcuno li aggiungesse per errore. Se aggiungi un servizio con consenso
+# (statistiche, mappe…), aggiungi qui il suo dominio e aggiorna la Cookie policy.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://svpsyanfvsosnukacpmp.supabase.co wss://svpsyanfvsosnukacpmp.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=(), browsing-topics=()"
+    X-Content-Type-Options = "nosniff"

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contatti · Radar Eventi</title>
+  <meta name="description" content="Scrivici per segnalare un evento, una correzione o per qualsiasi domanda.">
+  <meta name="theme-color" content="#F4F5F2">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/styles.css">
+  <script type="module" src="/src/consent.js"></script>
+</head>
+<body>
+  <header class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-5 sm:px-6">
+    <a href="/" class="flex items-baseline gap-2">
+      <span class="font-display text-2xl font-extrabold tracking-tight">Radar Eventi</span>
+      <span class="hidden text-sm text-nebbia sm:inline">Bolzano, Merano e dintorni</span>
+    </a>
+    <a href="/" class="btn-ghost px-4 py-2 text-sm">Torna all'agenda</a>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+    <section class="pt-8 sm:pt-12" aria-labelledby="title">
+      <h1 id="title" class="font-display text-[clamp(3.75rem,15vw,8rem)] font-black leading-[0.92] text-porfido">Scrivici</h1>
+      <p class="mt-5 max-w-[50ch] text-lg text-nebbia">Segnala un evento che manca, una correzione o una domanda. Ti rispondiamo all'indirizzo email che indichi, e basta.</p>
+    </section>
+
+    <!-- Minimizzazione: solo email e messaggio. Nessun nome, telefono o altro dato non necessario. -->
+    <form id="contactForm" class="mt-10 grid max-w-xl gap-5" novalidate>
+      <label class="grid gap-1 text-sm font-semibold">Email per la risposta
+        <input name="email" type="email" autocomplete="email" required maxlength="254"
+          class="rounded-lg border border-crinale bg-white px-3 py-2.5 text-base font-normal">
+      </label>
+      <label class="grid gap-1 text-sm font-semibold">Messaggio
+        <textarea name="message" required maxlength="4000" rows="6"
+          class="rounded-lg border border-crinale bg-white px-3 py-2.5 text-base font-normal"></textarea>
+        <span class="text-[0.8125rem] font-normal text-nebbia">Non inserire dati personali che non servono alla richiesta.</span>
+      </label>
+
+      <!-- Trappola per i bot: nascosta alle persone e ai lettori di schermo -->
+      <div class="absolute -left-[9999px]" aria-hidden="true">
+        <label>Lascia vuoto <input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+      </div>
+
+      <!-- Obbligatoria per l'invio, MAI pre-spuntata -->
+      <label class="flex items-start gap-3 text-[0.9375rem]">
+        <input name="privacy" type="checkbox" required class="mt-1 size-5 shrink-0 accent-porfido">
+        <span>Dichiaro di aver letto l'<a href="/privacy.html" target="_blank" class="font-semibold text-porfido underline underline-offset-4">informativa privacy</a>. <span class="text-nebbia">(obbligatoria per l'invio)</span></span>
+      </label>
+
+      <!-- Facoltativa e separata: il modulo si invia anche senza -->
+      <label class="flex items-start gap-3 text-[0.9375rem]">
+        <input name="newsletter" type="checkbox" class="mt-1 size-5 shrink-0 accent-porfido">
+        <span>Voglio ricevere via email gli avvisi sui nuovi eventi. Posso annullare l'iscrizione quando voglio. <span class="text-nebbia">(facoltativa)</span></span>
+      </label>
+
+      <div class="flex flex-wrap items-center gap-4">
+        <button class="btn-primary px-6 py-3">Invia</button>
+        <p id="formMsg" class="text-[0.9375rem]" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+  </main>
+
+  <footer class="mx-auto max-w-6xl border-t border-crinale px-4 py-8 text-sm text-nebbia sm:px-6">
+    <p>I messaggi restano al massimo 12 mesi e li leggono solo i gestori del sito.</p>
+    <!-- @include footer-legale -->
+  </footer>
+
+  <script type="module" src="/src/contatti.js"></script>
+</body>
+</html>
