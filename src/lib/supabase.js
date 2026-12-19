@@ -7,18 +7,30 @@ const KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_ilIYL44z1gP7rM1
 
 // Sito protetto: il codice di accesso (da un link ?accesso=… o dalla password) resta nel browser
 // e viaggia in ogni richiesta nell'header x-site-token, che il database controlla.
+// Il codice resta anche nell'indirizzo della pagina: su iPhone l'icona creata con
+// "Aggiungi alla schermata Home" ha una memoria separata dal browser e conosce solo l'indirizzo,
+// quindi senza il codice lì dentro chiederebbe di nuovo la password.
+// (Referrer-Policy in netlify.toml evita che il codice arrivi ai siti esterni.)
 const TOKEN_KEY = 'radarEventi.accesso';
+const TOKEN_PARAM = 'accesso';
 
 function readAccessToken() {
-  const url = new globalThis.URL(location.href);
-  const fromLink = url.searchParams.get('accesso');
+  const fromLink = new globalThis.URL(location.href).searchParams.get(TOKEN_PARAM);
   if (fromLink) {
     saveAccessToken(fromLink);
-    url.searchParams.delete('accesso');
-    history.replaceState(null, '', url.pathname + url.search + url.hash);
     return fromLink;
   }
-  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
+  let stored = null;
+  try { stored = localStorage.getItem(TOKEN_KEY); } catch { /* navigazione privata */ }
+  if (stored) setTokenInAddress(stored);
+  return stored;
+}
+
+function setTokenInAddress(token) {
+  const url = new globalThis.URL(location.href);
+  if (token) url.searchParams.set(TOKEN_PARAM, token);
+  else url.searchParams.delete(TOKEN_PARAM);
+  history.replaceState(history.state, '', url.pathname + url.search + url.hash);
 }
 
 export function saveAccessToken(token) {
@@ -26,6 +38,7 @@ export function saveAccessToken(token) {
     if (token) localStorage.setItem(TOKEN_KEY, token);
     else localStorage.removeItem(TOKEN_KEY);
   } catch { /* navigazione privata: vale per questa visita */ }
+  if (!token) setTokenInAddress(null);   // link revocato: via anche dall'indirizzo
 }
 
 export const accessToken = readAccessToken();
