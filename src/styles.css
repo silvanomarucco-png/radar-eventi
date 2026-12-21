@@ -66,3 +66,48 @@
 .prose-legal th, .prose-legal td { @apply border border-crinale bg-white p-2.5 text-left align-top; }
 .prose-legal th { @apply bg-calcare font-semibold; }
 .prose-legal mark { @apply rounded bg-enrosadira/70 px-1 text-abete; }
+
+/* ---------- Calendario del mese (home) ---------- */
+html { scroll-padding-top: var(--cal-pad, 9rem); }
+.cal { @apply sticky top-0 z-20 -mx-4 mt-4 border-b border-crinale bg-calcare/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6; }
+.cal-head { @apply flex items-center gap-1; }
+.cal-title { @apply flex-1 whitespace-nowrap font-display font-black leading-[0.9] text-porfido first-letter:uppercase; font-size: clamp(2.6rem, 11vw, 4.25rem); transition: font-size .25s; }
+.cal-arrow { @apply grid size-11 place-items-center rounded-full text-2xl hover:bg-white disabled:cursor-default disabled:opacity-25 disabled:hover:bg-transparent; }
+.cal-top { @apply hidden whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-semibold text-porfido; }
+.cal-dow, .cal-grid { @apply grid grid-cols-7 gap-[3px]; }
+.cal-dow { @apply mt-2 text-center text-xs text-nebbia; }
+.cal-grid { @apply mt-1; }
+.cal-filters { @apply mt-2.5 flex gap-1.5 overflow-x-auto pb-0.5; scrollbar-width: none; }
+.cal-filters + .cal-filters { @apply mt-1.5; }
+.cal-filters svg { @apply size-4; }
+.cal-legend { @apply mt-3.5 flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem] text-nebbia; }
+.cal-legend span { @apply inline-flex items-center gap-1.5; }
+.cal-legend svg { @apply size-[15px]; }
+.cal-dot { @apply inline-block size-[7px] rounded-full bg-porfido; }
+
+.cd { @apply relative flex min-h-[62px] flex-col items-center gap-0.5 rounded-[10px] border border-transparent bg-white px-0.5 pt-1.5 pb-1 transition-colors sm:min-h-[76px]; }
+.cd .n { @apply font-display text-[1.3rem] font-extrabold leading-none tabular-nums; }
+.cd .ic { @apply flex flex-wrap justify-center gap-x-0.5 gap-y-px; }
+.cd svg { @apply size-[17px] sm:size-[19px]; }
+.cd .more { @apply text-[0.6875rem] font-semibold leading-[17px] text-nebbia; }
+.cd.empty { @apply cursor-default bg-transparent; }
+.cd.empty .n { @apply text-nebbia/45; }
+.cd.past { @apply cursor-default opacity-40; }
+.cd.out { @apply invisible; }
+.cd.today { @apply border-porfido; }
+.cd.today .n { @apply text-porfido; }
+.cd.sel { @apply bg-abete text-white; }
+.cd.sel .more { @apply text-white; }
+.cd.book::after { content: ""; @apply absolute top-[5px] right-[5px] size-[7px] rounded-full bg-porfido; }
+.cd.sel.book::after { @apply bg-enrosadira; }
+button.cd:hover { @apply border-abete; }
+/* settimane già passate: una riga sottile */
+.cd.past-row { @apply min-h-0 bg-transparent p-0.5; }
+.cd.past-row .n { @apply text-base; }
+.cd.out.past-row { @apply h-5; }
+
+/* compatto: durante lo scroll resta solo la settimana del giorno visibile */
+.cal.compact .cal-title { font-size: clamp(1.7rem, 7vw, 2.2rem); }
+.cal.compact .cal-top { @apply inline-block; }
+.cal.compact .cd { @apply min-h-[52px]; }
+.cal.compact .cd.hide-row, .cal.compact .cal-filters { @apply hidden; }

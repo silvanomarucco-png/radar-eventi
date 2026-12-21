@@ -54,3 +54,19 @@ export function groupByDay(list) {
   list.forEach((e) => (byDay[e.date] ||= []).push(e));
   return Object.keys(byDay).sort().map((day) => [day, byDay[day]]);
 }
+
+/* Gruppi di generi per il calendario: ogni giorno mostra le icone dei gruppi presenti */
+export const GROUP = { classica: 'musica', live: 'musica', festival: 'musica', teatro: 'teatro', film: 'cinema', festa: 'festa', sagra: 'festa' };
+export const GROUPS = [
+  { key: 'musica', label: 'Musica' },
+  { key: 'teatro', label: 'Teatro' },
+  { key: 'cinema', label: 'Cinema' },
+  { key: 'festa', label: 'Feste e sagre' },
+];
+const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+export const ICON = {
+  musica: svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
+  teatro: svg('<path d="M4 4h16v6a8 8 0 0 1-16 0z"/><path d="M8.5 9h.01M15.5 9h.01"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0"/>'),
+  cinema: svg('<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 8l2.5-5 15.5 2.5-1 2.5"/><path d="M9 4l-1.5 4M15 4.8l-1.6 3.2"/>'),
+  festa: svg('<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="2.5"/>'),
+};
