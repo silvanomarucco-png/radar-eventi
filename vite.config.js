@@ -22,7 +22,7 @@ function htmlPartials() {
   };
 }
 
-const pages = ['index', 'admin', 'classifica', 'contatti', 'privacy', 'cookie'];
+const pages = ['index', 'admin', 'classifica', 'fonti', 'contatti', 'privacy', 'cookie'];
 
 export default defineConfig({
   plugins: [htmlPartials(), tailwindcss()],
