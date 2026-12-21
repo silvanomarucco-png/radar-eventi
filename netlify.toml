@@ -11,6 +11,11 @@
   status = 200
 
 [[redirects]]
+  from = "/fonti"
+  to = "/fonti.html"
+  status = 200
+
+[[redirects]]
   from = "/classifica"
   to = "/classifica.html"
   status = 200

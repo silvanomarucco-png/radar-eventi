@@ -111,3 +111,26 @@ button.cd:hover { @apply border-abete; }
 .cal.compact .cal-top { @apply inline-block; }
 .cal.compact .cd { @apply min-h-[52px]; }
 .cal.compact .cd.hide-row, .cal.compact .cal-filters { @apply hidden; }
+
+/* ---------- Siti scansionati (/fonti) ---------- */
+.src-table { @apply w-full border-collapse text-[0.9375rem] tabular-nums; }
+.src-table th { @apply border-b-2 border-abete p-0 text-left whitespace-nowrap; }
+.src-table th button { @apply flex min-h-11 w-full items-center gap-1 px-2 text-sm font-bold; }
+.src-table th button::after { content: "↕"; @apply font-normal text-crinale; }
+.src-table th[aria-sort=ascending] button::after { content: "↑"; @apply text-porfido; }
+.src-table th[aria-sort=descending] button::after { content: "↓"; @apply text-porfido; }
+.src-table th.plain { @apply px-2 text-sm font-bold; }
+.src-table td { @apply border-b border-crinale px-2 py-2.5 align-top; }
+.src-table tr.off td { @apply text-nebbia; }
+.src-table tr.off .src-name { @apply line-through decoration-nebbia/50; }
+.src-table tr.drag { @apply opacity-40; }
+.src-table tr.over td { @apply border-t-2 border-t-porfido; }
+.src-name { @apply font-semibold leading-snug; }
+.src-table td a { @apply text-[0.8125rem] font-medium text-porfido underline underline-offset-2; }
+.src-badge { @apply ml-1 rounded bg-enrosadira/60 px-1.5 py-px align-middle text-[0.6875rem] font-semibold text-porfido-scuro no-underline; }
+.src-move { @apply grid size-9 place-items-center rounded-full text-lg hover:bg-white disabled:opacity-25; }
+.src-del { @apply rounded-full px-2.5 py-1.5 text-sm font-semibold text-porfido hover:bg-enrosadira/50; }
+.src-input { @apply rounded-lg border border-crinale bg-white px-3 py-2.5 text-base font-normal; }
+.switch { @apply relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-crinale transition-colors aria-checked:bg-abete; }
+.switch::after { content: ""; @apply absolute left-1 size-5 rounded-full bg-white shadow transition-transform; }
+.switch[aria-checked=true]::after { @apply translate-x-5; }
