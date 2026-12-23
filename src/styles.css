@@ -121,6 +121,8 @@ button.cd:hover { @apply border-abete; }
 .src-table th[aria-sort=descending] button::after { content: "↓"; @apply text-porfido; }
 .src-table th.plain { @apply px-2 text-sm font-bold; }
 .src-table td { @apply border-b border-crinale px-2 py-2.5 align-top; }
+.src-table .num { @apply text-right; }
+.src-table th.num button { @apply justify-end; }
 .src-table tr.off td { @apply text-nebbia; }
 .src-table tr.off .src-name { @apply line-through decoration-nebbia/50; }
 .src-table tr.drag { @apply opacity-40; }
