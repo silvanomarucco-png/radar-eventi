@@ -27,8 +27,8 @@
   <main class="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
     <p id="summary" class="mt-3 text-[0.9375rem] text-nebbia">Carico gli eventi…</p>
 
-    <!-- Calendario del mese: resta in alto durante lo scroll e si riduce alla settimana del giorno visibile -->
-    <section id="cal" class="cal" aria-label="Calendario">
+    <!-- Calendario del mese: resta in alto durante lo scroll e si rimpicciolisce fino alla settimana del giorno visibile -->
+    <section id="cal" class="cal" aria-label="Calendario"><div id="calIn" class="cal-in">
       <div class="cal-head">
         <h1 id="mTitle" class="cal-title">&nbsp;</h1>
         <button id="calTop" type="button" class="cal-top">Mese intero</button>
@@ -36,10 +36,12 @@
         <button id="nextMonth" type="button" class="cal-arrow" aria-label="Mese successivo">›</button>
       </div>
       <div class="cal-dow" aria-hidden="true"><span>lun</span><span>mar</span><span>mer</span><span>gio</span><span>ven</span><span>sab</span><span>dom</span></div>
-      <div id="calGrid" class="cal-grid"></div>
+      <div id="calView" class="cal-view"><div id="calGrid" class="cal-grid"></div></div>
+      <div id="calFilters" class="cal-chips">
       <div class="cal-filters" role="group" aria-label="Filtra per zona" id="zoneFilter"></div>
       <div class="cal-filters" role="group" aria-label="Filtra per genere" id="catFilter"></div>
-    </section>
+      </div>
+    </div></section>
 
     <div id="legend" class="cal-legend"></div>
 

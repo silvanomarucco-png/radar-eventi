@@ -88,9 +88,10 @@ function monthReminders() {
 function render() {
   state.active = null;
   renderSummary();
-  renderCalendar();
   renderDays();
-  setScrollPad();
+  renderCalendar();
+  measureCalendar();
+  onScroll();
 }
 
 function renderSummary() {
@@ -144,25 +145,24 @@ function renderCalendar() {
   for (let k = 0; k < (first.getDay() + 6) % 7; k++) cells.push(null);
   for (let d = 1; d <= days; d++) cells.push(`${state.month}-${String(d).padStart(2, '0')}`);
   while (cells.length % 7) cells.push(null);
-  const activeRow = state.active ? Math.floor(cells.indexOf(state.active) / 7) : 0;
 
   $('calGrid').innerHTML = cells.map((day, k) => {
     const r = Math.floor(k / 7);
     const rowPast = cells.slice(r * 7, r * 7 + 7).every((x) => !x || x < now);
-    const extra = [r === activeRow ? '' : 'hide-row', rowPast ? 'past-row' : ''];
-    if (!day) return `<span class="${['cd', 'out', ...extra].join(' ')}"></span>`;
+    const extra = [rowPast ? 'past-row' : ''];
+    if (!day) return `<span class="${['cd', 'out', ...extra].join(' ')}" data-row="${r}"></span>`;
     const evs = byDay[day] || [];
     const past = day < now;
     const open = !past && day <= state.lastDay && (evs.length || remDays.has(day));
     const gs = GROUPS.map((g) => g.key).filter((g) => evs.some((e) => GROUP[e.cat] === g));
     const book = evs.some((e) => e.booking_required && bookingNotice(e, state.alerts));
     const cls = ['cd', ...extra, past ? 'past' : '', !past && !open ? 'empty' : '', day === now ? 'today' : '',
-      day === state.active ? 'sel' : '', book ? 'book' : ''].filter(Boolean).join(' ');
+      book ? 'book' : ''].filter(Boolean).join(' ');
     const label = `${dayLong(parseDay(day))}: ${evs.length ? `${evs.length} eventi, ${gs.map((g) => GROUPS.find((x) => x.key === g).label).join(', ')}` : 'nessun evento'}${book ? ', da prenotare' : ''}`;
     const inner = `<span class="n">${parseDay(day).getDate()}</span><span class="ic">${gs.slice(0, 3).map((g) => ICON[g]).join('')}${gs.length > 3 ? `<span class="more">+${gs.length - 3}</span>` : ''}</span>`;
     return open
-      ? `<button type="button" class="${cls}" data-day="${day}" aria-label="${esc(label)}">${inner}</button>`
-      : `<span class="${cls}" aria-label="${esc(label)}">${inner}</span>`;
+      ? `<button type="button" class="${cls}" data-row="${r}" data-day="${day}" aria-label="${esc(label)}">${inner}</button>`
+      : `<span class="${cls}" data-row="${r}" data-day="${day}" aria-label="${esc(label)}">${inner}</span>`;
   }).join('');
 }
 
@@ -206,54 +206,87 @@ function renderDays() {
     b.addEventListener('click', () => openEvent(state.all.find((e) => e.id === b.dataset.id))));
 }
 
-/* ---------- Calendario fissato: si riduce alla settimana del giorno visibile ---------- */
+/* ---------- Calendario fissato: si rimpicciolisce con lo scorrimento ----------
+   La riduzione dipende solo da quanto si è scorso: il bordo inferiore del calendario sale insieme alla lista
+   finché resta la settimana del giorno visibile. Lo spazio occupato nella pagina non cambia mentre si scorre,
+   quindi la lista non si sposta e non ci sono scatti. */
 
+const ROW = 46;        // altezza di una settimana a calendario ridotto (vedi .cd in styles.css)
+let size = null;       // misure del calendario intero e ridotto
 let lockUntil = 0;
+let settle = null;
 let ticking = false;
 
-function setScrollPad() {
-  document.documentElement.style.setProperty('--cal-pad', `${$('cal').offsetHeight + 12}px`);
+// Posizione del calendario nella pagina prima che si agganci in alto (16px = mt-4 di .cal)
+const calStart = () => $('summary').getBoundingClientRect().bottom + scrollY + 16;
+
+/** 0 = mese intero, 1 = solo la settimana */
+const collapse = () => (size ? Math.max(0, Math.min(1, (scrollY - calStart()) / (size.full - size.small))) : 0);
+
+function measureCalendar() {
+  const cal = $('cal'); const panel = $('calIn'); const view = $('calView'); const grid = $('calGrid');
+  const keep = size && collapse() > 0 ? size.full : 0;   // durante lo scorrimento lo spazio nella pagina resta quello di prima
+  panel.style.height = 'auto';
+  view.style.height = 'auto';
+  cal.style.setProperty('--p', 0);
+  const full = panel.offsetHeight;
+  const gridHeight = grid.offsetHeight;
+  cal.style.setProperty('--p', 1);
+  const small = panel.offsetHeight - grid.offsetHeight - $('calFilters').offsetHeight + ROW + 7;
+  const top = grid.getBoundingClientRect().top;
+  const tops = {};
+  grid.querySelectorAll('[data-row]').forEach((c) => { tops[c.dataset.row] ??= c.getBoundingClientRect().top - top; });
+  size = { full: keep || full, small, grid: keep ? gridHeight + keep - full : gridHeight, tops };
+  cal.style.height = `${small}px`;
+  cal.style.marginBottom = `${size.full - small}px`;
+  document.documentElement.style.setProperty('--cal-pad', `${small + 12}px`);
 }
 
-// Il calendario ridotto lascia sotto di sé lo spazio che occupava intero: così la lista non si sposta
-// e la soglia resta fissa. Altrimenti vicino al punto di cambio passa di continuo da uno stato all'altro.
-let fullHeight = 0;
-function setCompact(on) {
+function paintCalendar() {
+  if (!size) return;
   const cal = $('cal');
-  const was = cal.classList.contains('compact');
-  if (!was) fullHeight = cal.offsetHeight;
-  if (on === was) return;
-  cal.classList.toggle('compact', on);
-  cal.style.marginBottom = on ? `${Math.max(0, fullHeight - cal.offsetHeight)}px` : '';
+  const grid = $('calGrid');
+  const p = collapse();
+  const day = state.active || document.querySelector('#giorni section[data-day]')?.dataset.day;
+  const row = (day && grid.querySelector(`[data-day="${day}"]`)?.dataset.row) || '0';
+  cal.classList.toggle('compact', p === 1);
+  cal.style.setProperty('--p', p.toFixed(4));
+  $('calIn').style.height = `${size.full - (size.full - size.small) * p}px`;
+  $('calView').style.height = `${size.grid + (ROW - size.grid) * p}px`;
+  grid.style.transform = `translateY(${-size.tops[row] * p}px)`;
+  grid.querySelectorAll('.cd').forEach((c) => {
+    c.classList.toggle('on', c.dataset.row === row);
+    c.classList.toggle('sel', p === 1 && !!state.active && c.dataset.day === state.active);
+  });
 }
 
 function onScroll() {
   ticking = false;
-  const cal = $('cal');
-  if (!cal.classList.contains('compact')) fullHeight = cal.offsetHeight;
-  const first = document.querySelector('#giorni section[data-day]');
-  const compact = !!first && $('giorni').getBoundingClientRect().top < fullHeight + 20;
-  setCompact(compact);
-  if (Date.now() < lockUntil) return;
-  let cur = null;
-  if (compact) {
-    const line = cal.getBoundingClientRect().bottom + 30;
-    for (const s of document.querySelectorAll('#giorni section[data-day]')) {
-      if (s.getBoundingClientRect().top <= line) cur = s.dataset.day; else break;
+  if (!size) return;
+  if (Date.now() >= lockUntil) {
+    state.active = null;
+    if (collapse() === 1) {
+      const line = $('cal').getBoundingClientRect().top + size.small + 30;
+      for (const s of document.querySelectorAll('#giorni section[data-day]')) {
+        if (s.getBoundingClientRect().top <= line) state.active = s.dataset.day; else break;
+      }
     }
   }
-  if (cur !== state.active) { state.active = cur; renderCalendar(); }
+  paintCalendar();
 }
 addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
-addEventListener('resize', setScrollPad);
+
+function resizeCalendar() { if (size) { measureCalendar(); paintCalendar(); } }
+addEventListener('resize', resizeCalendar);
+document.fonts?.ready.then(resizeCalendar);
 
 $('calGrid').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-day]'); if (!b) return;
   lockUntil = Date.now() + 1200;
-  setCompact(true);
+  clearTimeout(settle);
+  settle = setTimeout(onScroll, 1250);
   state.active = b.dataset.day;
-  renderCalendar();
-  setScrollPad();
+  paintCalendar();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   $(`g-${b.dataset.day}`)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
 });
@@ -261,8 +294,9 @@ $('calGrid').addEventListener('click', (e) => {
 for (const [id, step] of [['prevMonth', -1], ['nextMonth', 1]]) {
   $(id).addEventListener('click', () => {
     state.month = state.months[state.months.indexOf(state.month) + step];
-    render();
+    lockUntil = 0;
     scrollTo({ top: 0 });
+    render();
   });
 }
 $('calTop').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
