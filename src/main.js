@@ -215,12 +215,25 @@ function setScrollPad() {
   document.documentElement.style.setProperty('--cal-pad', `${$('cal').offsetHeight + 12}px`);
 }
 
+// Il calendario ridotto lascia sotto di sé lo spazio che occupava intero: così la lista non si sposta
+// e la soglia resta fissa. Altrimenti vicino al punto di cambio passa di continuo da uno stato all'altro.
+let fullHeight = 0;
+function setCompact(on) {
+  const cal = $('cal');
+  const was = cal.classList.contains('compact');
+  if (!was) fullHeight = cal.offsetHeight;
+  if (on === was) return;
+  cal.classList.toggle('compact', on);
+  cal.style.marginBottom = on ? `${Math.max(0, fullHeight - cal.offsetHeight)}px` : '';
+}
+
 function onScroll() {
   ticking = false;
   const cal = $('cal');
+  if (!cal.classList.contains('compact')) fullHeight = cal.offsetHeight;
   const first = document.querySelector('#giorni section[data-day]');
-  const compact = !!first && $('giorni').getBoundingClientRect().top < cal.offsetHeight + 20;
-  cal.classList.toggle('compact', compact);
+  const compact = !!first && $('giorni').getBoundingClientRect().top < fullHeight + 20;
+  setCompact(compact);
   if (Date.now() < lockUntil) return;
   let cur = null;
   if (compact) {
@@ -237,7 +250,7 @@ addEventListener('resize', setScrollPad);
 $('calGrid').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-day]'); if (!b) return;
   lockUntil = Date.now() + 1200;
-  $('cal').classList.add('compact');
+  setCompact(true);
   state.active = b.dataset.day;
   renderCalendar();
   setScrollPad();
