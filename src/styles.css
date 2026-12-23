@@ -71,7 +71,7 @@
 html { scroll-padding-top: var(--cal-pad, 9rem); }
 .cal { @apply sticky top-0 z-20 -mx-4 mt-4 border-b border-crinale bg-calcare/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6; }
 .cal-head { @apply flex items-center gap-1; }
-.cal-title { @apply flex-1 whitespace-nowrap font-display font-black leading-[0.9] text-porfido first-letter:uppercase; font-size: clamp(2.6rem, 11vw, 4.25rem); transition: font-size .25s; }
+.cal-title { @apply flex-1 whitespace-nowrap font-display font-black leading-[0.9] text-porfido first-letter:uppercase; font-size: clamp(2.6rem, 11vw, 4.25rem); }
 .cal-arrow { @apply grid size-11 place-items-center rounded-full text-2xl hover:bg-white disabled:cursor-default disabled:opacity-25 disabled:hover:bg-transparent; }
 .cal-top { @apply hidden whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-semibold text-porfido; }
 .cal-dow, .cal-grid { @apply grid grid-cols-7 gap-[3px]; }
