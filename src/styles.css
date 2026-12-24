@@ -129,12 +129,9 @@ button.cd:hover { @apply border-abete; }
 .src-table th.num button { @apply justify-end; }
 .src-table tr.off td { @apply text-nebbia; }
 .src-table tr.off .src-name { @apply line-through decoration-nebbia/50; }
-.src-table tr.drag { @apply opacity-40; }
-.src-table tr.over td { @apply border-t-2 border-t-porfido; }
 .src-name { @apply font-semibold leading-snug; }
 .src-table td a { @apply text-[0.8125rem] font-medium text-porfido underline underline-offset-2; }
 .src-badge { @apply ml-1 rounded bg-enrosadira/60 px-1.5 py-px align-middle text-[0.6875rem] font-semibold text-porfido-scuro no-underline; }
-.src-move { @apply grid size-9 place-items-center rounded-full text-lg hover:bg-white disabled:opacity-25; }
 .src-del { @apply rounded-full px-2.5 py-1.5 text-sm font-semibold text-porfido hover:bg-enrosadira/50; }
 .src-input { @apply rounded-lg border border-crinale bg-white px-3 py-2.5 text-base font-normal; }
 .switch { @apply relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-crinale transition-colors aria-checked:bg-abete; }

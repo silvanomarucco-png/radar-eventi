@@ -22,7 +22,7 @@
   <main class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
     <h1 class="mt-8 font-display text-[clamp(2.6rem,11vw,4.25rem)] font-black leading-[0.9] text-porfido">Siti scansionati</h1>
     <p id="summary" class="mt-3 max-w-[60ch] text-[0.9375rem] text-nebbia">Carico l'elenco…</p>
-    <p id="adminHint" class="mt-2 hidden max-w-[60ch] text-[0.9375rem]">Sei entrato come admin: tocca Priorità, poi trascina le righe o usa ↑ ↓ per cambiare l'ordine di scansione, spegni un sito con l'interruttore, aggiungine uno in fondo. Le modifiche si salvano subito.</p>
+    <p id="adminHint" class="mt-2 hidden max-w-[60ch] text-[0.9375rem]">Sei entrato come admin: spegni un sito con l'interruttore o aggiungine uno in fondo alla pagina. Le modifiche si salvano subito.</p>
 
     <div class="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filtra per area" id="regionFilter"></div>
 
@@ -45,13 +45,13 @@
           <select id="nKind" class="src-input"><option value="eventi">Eventi vari</option><option value="musica">Musica</option><option value="teatro">Teatro</option><option value="cinema">Cinema</option></select></label>
         <label class="grid gap-1 text-sm font-semibold sm:col-span-2">Nota<input id="nNote" class="src-input" placeholder="Facoltativa"></label>
       </div>
-      <button class="btn-primary mt-4">Aggiungi in fondo</button>
+      <button class="btn-primary mt-4">Aggiungi</button>
     </form>
   </main>
 
   <footer class="mx-auto max-w-6xl border-t border-crinale px-4 py-8 text-sm text-nebbia sm:px-6">
     <p class="mb-3">Ranking = eventi trovati × (2 × (novità + 1)). Gli eventi comprendono quelli già passati, le novità sono quelle degli ultimi 7 giorni. Se un sito ha più pagine in elenco, ognuna mostra il conteggio di tutto il sito.</p>
-    <p>Gli agenti di scansione leggono i siti accesi in ordine di priorità. Possono aggiungere fonti nuove che trovano e spengono quelle che danno errore più volte di fila.</p>
+    <p>Gli agenti di scansione leggono i siti accesi in ordine di priorità, cioè la posizione nel ranking, che si aggiorna a ogni scansione. Ogni settimana leggono anche alcuni dei siti più in basso, a turno. Possono aggiungere fonti nuove che trovano e spengono quelle che danno errore più volte di fila.</p>
     <!-- @include footer-legale -->
   </footer>
 

@@ -6,11 +6,12 @@ import { addRanking, host } from './lib/ranking.js';
 
 /*
  * Siti letti dalle scansioni (tabella public.scan_sources).
- * Tutti vedono l'elenco; l'admin (sessione aperta da /admin) cambia priorità, accende/spegne, aggiunge ed elimina.
+ * Tutti vedono l'elenco; l'admin (sessione aperta da /admin) accende/spegne, aggiunge ed elimina.
  * Gli agenti di scansione leggono la stessa tabella: aggiungono fonti (added_by = 'claude')
  * e spengono quelle con errori ripetuti.
  * L'elenco parte dal ranking (vedi lib/ranking.js), calcolato qui sugli eventi visibili nel sito.
- * Il ranking non tocca priority, che decide cosa leggono le scansioni.
+ * La priorità, che decide cosa leggono le scansioni, è la posizione nel ranking: nel database la ricalcola
+ * recompute_scan_priority() (supabase/fonti.sql) a ogni scansione, con la stessa regola di byPriority.
  */
 
 const $ = (id) => document.getElementById(id);
@@ -27,7 +28,8 @@ const state = { rows: [], admin: false, region: '', sort: { k: 'ranking', dir: -
 let events = null;   // null = conteggi non disponibili
 
 const flash = (t) => { $('flash').textContent = t; clearTimeout(flash.t); flash.t = setTimeout(() => ($('flash').textContent = ''), 3500); };
-const byPriority = () => [...state.rows].sort((a, b) => a.priority - b.priority || a.id - b.id);
+const byPriority = () => [...state.rows].sort((a, b) =>
+  (b.ranking ?? 0) - (a.ranking ?? 0) || (b.found ?? 0) - (a.found ?? 0) || a.priority - b.priority || a.id - b.id);
 const n = (x) => (x == null ? '–' : x.toLocaleString('it-IT'));
 const rank = (rows) => (events ? addRanking(rows, events) : rows);
 const val = (r, k) => (k === 'region' ? REGION[r.region] : k === 'kind' ? KIND[r.kind] || r.kind : r[k]);
@@ -67,7 +69,6 @@ function render() {
     .map(([k, l]) => `<button type="button" class="chip" data-region="${k}" aria-pressed="${state.region === k}">${l}</button>`).join('');
 
   const { k, dir } = state.sort;
-  const canMove = state.admin && k === 'priority' && dir === 1;
   $('head').innerHTML = COLS.map((c) =>
     `<th class="${c.wide ? 'max-sm:hidden' : ''}${c.num || c.k === 'priority' ? ' num' : ''}" aria-sort="${k === c.k ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${c.k}">${c.l}</button></th>`).join('')
     + (state.admin ? '<th class="plain">Acceso</th><th class="plain"><span class="sr-only">Azioni</span></th>' : '');
@@ -75,14 +76,14 @@ function render() {
   const order = byPriority();
   const pos = new Map(order.map((r, i) => [r.id, i + 1]));
   const rows = state.rows.filter((r) => !state.region || r.region === state.region).sort((a, b) => {
-    if (k === 'priority') return (a.priority - b.priority || a.id - b.id) * dir;
-    if (NUM.has(k)) return ((a[k] ?? 0) - (b[k] ?? 0)) * dir || a.priority - b.priority || a.id - b.id;
+    if (k === 'priority') return (pos.get(a.id) - pos.get(b.id)) * dir;
+    if (NUM.has(k)) return ((a[k] ?? 0) - (b[k] ?? 0)) * dir || pos.get(a.id) - pos.get(b.id);
     const x = val(a, k) ?? '', y = val(b, k) ?? '';
-    return String(x).localeCompare(String(y), 'it') * dir || a.priority - b.priority;
+    return String(x).localeCompare(String(y), 'it') * dir || pos.get(a.id) - pos.get(b.id);
   });
 
-  $('rows').innerHTML = rows.map((r, i) => `
-    <tr data-id="${r.id}" class="${r.enabled ? '' : 'off'}" ${canMove ? 'draggable="true"' : ''}>
+  $('rows').innerHTML = rows.map((r) => `
+    <tr data-id="${r.id}" class="${r.enabled ? '' : 'off'}">
       <td class="sm:min-w-[13rem]">
         <span class="src-name">${esc(r.name)}</span>${r.added_by === 'claude' ? '<span class="src-badge" title="Aggiunto dall’agente di scansione">agente</span>' : ''}<br>
         <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(host(r.url))}</a>
@@ -102,7 +103,6 @@ function render() {
       ${state.admin ? `
       <td><button type="button" role="switch" class="switch" data-toggle="${r.id}" aria-checked="${r.enabled}" aria-label="${r.enabled ? 'Spegni' : 'Accendi'} ${esc(r.name)}"></button></td>
       <td class="whitespace-nowrap max-sm:whitespace-normal">
-        ${canMove ? `<button type="button" class="src-move inline-grid" data-up="${r.id}" aria-label="Sposta su" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="src-move inline-grid" data-down="${r.id}" aria-label="Sposta giù" ${i === rows.length - 1 ? 'disabled' : ''}>↓</button>` : ''}
         <button type="button" class="src-del" data-del="${r.id}">Elimina</button>
       </td>` : ''}
     </tr>`).join('');
@@ -110,31 +110,8 @@ function render() {
 
 /* ---------- Modifiche (solo admin; le policy del database le rifiutano agli altri) ---------- */
 
-async function reorder(movedId, targetId) {
-  const order = byPriority();
-  const from = order.findIndex((r) => r.id === movedId);
-  const to = order.findIndex((r) => r.id === targetId);
-  if (from < 0 || to < 0 || from === to) return;
-  const [m] = order.splice(from, 1);
-  order.splice(to, 0, m);
-  const changed = [];
-  order.forEach((r, i) => { const p = (i + 1) * 10; if (r.priority !== p) { r.priority = p; changed.push(r); } });
-  render();
-  const res = await Promise.all(changed.map((r) => sb.from('scan_sources').update({ priority: r.priority, updated_at: new Date().toISOString() }).eq('id', r.id)));
-  if (res.some((x) => x.error)) { flash('Ordine non salvato. Ricarico l’elenco.'); return load(); }
-  flash('Ordine salvato.');
-}
-
-// ↑ ↓ spostano rispetto alla riga visibile accanto (anche con il filtro per area)
-function neighbour(id, step) {
-  const ids = [...$('rows').querySelectorAll('tr[data-id]')].map((tr) => Number(tr.dataset.id));
-  return ids[ids.indexOf(id) + step];
-}
-
 $('rows').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.up) return reorder(Number(b.dataset.up), neighbour(Number(b.dataset.up), -1));
-  if (b.dataset.down) return reorder(Number(b.dataset.down), neighbour(Number(b.dataset.down), 1));
   if (b.dataset.toggle) {
     const r = state.rows.find((x) => x.id === Number(b.dataset.toggle));
     r.enabled = !r.enabled;
@@ -155,34 +132,18 @@ $('rows').addEventListener('click', async (e) => {
   }
 });
 
-// Trascinamento delle righe (desktop)
-let dragId = null;
-$('rows').addEventListener('dragstart', (e) => { const tr = e.target.closest('tr'); dragId = Number(tr.dataset.id); tr.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
-$('rows').addEventListener('dragend', () => { dragId = null; $('rows').querySelectorAll('.drag,.over').forEach((x) => x.classList.remove('drag', 'over')); });
-$('rows').addEventListener('dragover', (e) => {
-  const tr = e.target.closest('tr'); if (!tr || dragId == null) return;
-  e.preventDefault();
-  $('rows').querySelectorAll('.over').forEach((x) => x.classList.remove('over'));
-  tr.classList.add('over');
-});
-$('rows').addEventListener('drop', (e) => {
-  const tr = e.target.closest('tr'); if (!tr || dragId == null) return;
-  e.preventDefault();
-  reorder(dragId, Number(tr.dataset.id));
-});
-
 $('addForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const row = {
     name: $('nName').value.trim(), url: $('nUrl').value.trim(), region: $('nRegion').value, kind: $('nKind').value,
-    note: $('nNote').value.trim() || null, priority: (byPriority().at(-1)?.priority || 0) + 10, added_by: 'admin',
+    note: $('nNote').value.trim() || null, priority: Math.max(0, ...state.rows.map((x) => x.priority)) + 10, added_by: 'admin',
   };
   const { data, error } = await sb.from('scan_sources').insert(row).select().single();
   if (error) return flash(error.code === '23505' ? 'Questo indirizzo è già nell’elenco.' : 'Sito non aggiunto.');
   state.rows = rank([...state.rows, data]);
   e.target.reset();
   render();
-  flash(`${data.name} aggiunto in fondo.`);
+  flash(`${data.name} aggiunto. Salirà quando le scansioni ci trovano eventi.`);
 });
 
 $('head').addEventListener('click', (e) => {
