@@ -86,6 +86,12 @@ propria (WhatsApp li rende cliccabili), avviso di prenotazione se attivo, link a
 - Limite: la tabella `events` e la vista `events_app` restano leggibili con la chiave pubblica perché
   le usa l'app del Radar Concerti. La protezione copre il sito, non quei dati grezzi.
 
+## Copia locale degli eventi
+
+La home salva in `localStorage` (`radarEventi.eventi`, vedi `src/lib/cache.js`) gli eventi dei prossimi 14 giorni.
+Alla visita successiva li mostra subito e intanto carica tutto dal database, che poi sostituisce la copia.
+La copia vale solo con lo stesso codice di accesso e si cancella se il database nega l'accesso.
+
 ## Privacy e GDPR (privacy by design)
 
 ```
