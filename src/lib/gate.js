@@ -1,4 +1,5 @@
 import { sb, accessToken, saveAccessToken } from './supabase.js';
+import { clearCache } from './cache.js';
 
 /**
  * Sito protetto: true se il visitatore può entrare. Altrimenti mostra la richiesta di password
@@ -8,6 +9,7 @@ export async function requireAccess() {
   const { data, error } = await sb.rpc('site_access_status');
   // Database non ancora aggiornato o non raggiungibile: lascio decidere al caricamento dei dati
   if (error || !data || data.ok) return true;
+  clearCache();   // senza accesso non restano eventi salvati nel browser
   if (data.token_invalid) saveAccessToken(null);
   showPasswordScreen(!!accessToken && data.token_invalid);
   return false;

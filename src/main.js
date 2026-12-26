@@ -1,4 +1,4 @@
-import { sb, loadSettings, loadEvents, DEFAULT_ALERTS, DEFAULT_WEEKS } from './lib/supabase.js';
+import { sb, accessToken, loadSettings, loadEvents, DEFAULT_ALERTS, DEFAULT_WEEKS } from './lib/supabase.js';
 import {
   parseDay, isoDay, addDays, today, daysUntil, hhmm,
   weekdayShort, monthShort, dayLong, cap,
@@ -6,6 +6,7 @@ import {
 import { CAT, ZONE, GROUP, GROUPS, ICON, esc, bookingNotice, bookingReminders, placeOf, groupByDay } from './lib/events.js';
 import { loadLikes, toggleLike, heartSvg } from './lib/likes.js';
 import { requireAccess } from './lib/gate.js';
+import { readCache, saveCache } from './lib/cache.js';
 
 // Link "Password dimenticata?" arrivato sulla home (Site URL di Supabase): lo passo alla pagina admin
 if (/type=recovery|error_description/.test(location.hash)) location.replace(`/admin.html${location.hash}`);
@@ -17,6 +18,7 @@ const state = {
   month: null,               // mese mostrato nel calendario
   lastDay: null,             // ultimo giorno in programma (ISO): fine del quarto mese dopo quello di oggi
   active: null,              // giorno visibile nella lista, evidenziato nel calendario compatto
+  cachedTo: null,            // si vede la copia salvata: ultimo giorno che contiene (ISO). null = dati del database
   alerts: DEFAULT_ALERTS,
   all: [],                   // eventi caricati (da oggi all'ultimo giorno + 30, per gli avvisi di prenotazione)
   zone: '',
@@ -32,39 +34,82 @@ const monthTitle = (d) => new Intl.DateTimeFormat('it-IT', { month: 'long', year
 
 /* ---------- Caricamento ---------- */
 
+const likedNow = new Set();   // "mi piace" toccati in questa visita: valgono più di quelli letti dal database
+
+function setupMonths() {
+  // Il calendario mostra il mese corrente e i 4 successivi
+  const t0 = today();
+  state.lastDay = isoDay(new Date(t0.getFullYear(), t0.getMonth() + MONTHS_AHEAD + 1, 0));
+  for (let i = 0; i <= MONTHS_AHEAD; i++) {
+    state.months.push(isoDay(new Date(t0.getFullYear(), t0.getMonth() + i, 1)).slice(0, 7));
+  }
+  state.month = state.months[0];
+}
+
+/** Mostra subito gli eventi salvati nella visita precedente, se ci sono */
+function showCached() {
+  const c = readCache(accessToken);
+  if (!c) return;
+  Object.assign(state, { all: c.events, likes: c.likes, alerts: c.alerts, lastScan: c.lastScan, cachedTo: c.to });
+  renderFilters();
+  renderBookingRail();
+  render();
+}
+
+/** Accesso negato: via dalla pagina gli eventi già mostrati dalla copia salvata */
+function hideCached() {
+  if (!state.cachedTo) return;
+  Object.assign(state, { all: [], likes: {} });
+  renderBookingRail();
+  render();
+  if ($('eventDialog').open) $('eventDialog').close();
+}
+
+const saveEvents = () => saveCache({
+  token: accessToken, events: state.all, likes: state.likes, alerts: state.alerts, lastScan: state.lastScan,
+});
+
 async function init() {
   try {
     const s = await loadSettings().catch(() => ({ weeksAhead: DEFAULT_WEEKS, alerts: DEFAULT_ALERTS }));
-    state.alerts = s.alerts;
     const from = todayIso();
-    // Il calendario mostra il mese corrente e i 4 successivi
-    const t0 = today();
-    state.lastDay = isoDay(new Date(t0.getFullYear(), t0.getMonth() + MONTHS_AHEAD + 1, 0));
     // +30 giorni oltre l'ultimo giorno: servono gli eventi i cui avvisi di prenotazione cadono nel periodo
     const to = isoDay(addDays(parseDay(state.lastDay), 30));
-    state.all = await loadEvents(from, to).catch(async () => {
+    const all = await loadEvents(from, to).catch(async () => {
       // Se la vista del nuovo sito non è ancora stata creata, usa quella esistente
       const { data, error } = await sb.from('events_app').select('*').gte('date', from).lte('date', to).order('date').order('time', { nullsFirst: false });
       if (error) throw error;
       return data;
     });
-    state.lastScan = state.all[0]?.last_scan || null;
-    state.likes = await loadLikes(state.all.map((e) => e.id)).catch(() => { state.likesOn = false; return {}; });
+    const likes = await loadLikes(all.map((e) => e.id)).catch(() => { state.likesOn = false; return {}; });
+    likedNow.forEach((id) => { if (state.likes[id]) likes[id] = state.likes[id]; });
 
-    for (let m = from.slice(0, 7); m <= state.lastDay.slice(0, 7);) {
-      state.months.push(m);
-      const [y, mm] = m.split('-').map(Number);
-      m = isoDay(new Date(y, mm, 1)).slice(0, 7);
-    }
-    state.month = state.months[0];
-
-    renderFilters();
-    renderBookingRail();
-    render();
+    const wasCached = !!state.cachedTo;
+    Object.assign(state, { all, likes, alerts: s.alerts, lastScan: all[0]?.last_scan || null, cachedTo: null });
+    if (wasCached) keepPlace(() => { renderBookingRail(); render(); });
+    else { renderFilters(); renderBookingRail(); render(); }
+    saveEvents();
   } catch (err) {
-    $('summary').textContent = 'Non riesco a caricare gli eventi. Controlla la connessione e ricarica la pagina.';
+    $('summary').textContent = state.cachedTo
+      ? `Non riesco ad aggiornare gli eventi: vedi quelli salvati, fino a ${dayLong(parseDay(state.cachedTo))}. Controlla la connessione e ricarica la pagina.`
+      : 'Non riesco a caricare gli eventi. Controlla la connessione e ricarica la pagina.';
     console.error(err);
   }
+}
+
+/** Ridisegna la pagina lasciando fermo il giorno che si sta leggendo e il focus della tastiera */
+function keepPlace(draw) {
+  const line = (size?.small || 0) + 40;
+  const day = scrollY > 0 && [...document.querySelectorAll('#giorni section[data-day]')]
+    .find((el) => el.getBoundingClientRect().bottom > line)?.id;
+  const top = day && $(day).getBoundingClientRect().top;
+  const { id, day: calDay, like } = document.activeElement?.dataset || {};
+  const box = document.activeElement?.closest('#giorni, #bookingList, #calGrid');
+  draw();
+  const moved = day && $(day) ? $(day).getBoundingClientRect().top - top : 0;
+  if (Math.abs(moved) > 1) scrollBy({ top: moved, behavior: 'instant' });
+  const again = id ? `[data-id="${CSS.escape(id)}"]` : like ? `[data-like="${CSS.escape(like)}"]` : calDay ? `button[data-day="${calDay}"]` : null;
+  if (box && again) box.querySelector(again)?.focus({ preventScroll: true });
 }
 
 /* ---------- Dati derivati ---------- */
@@ -72,14 +117,14 @@ async function init() {
 const passes = (e) => (!state.zone || e.zone === state.zone) && (!state.gen || GROUP[e.cat] === state.gen);
 
 function monthEvents({ filtered = true } = {}) {
-  return state.all.filter((e) => e.date.startsWith(state.month) && e.date >= todayIso() && e.date <= state.lastDay
+  return state.all.filter((e) => e.date.startsWith(state.month) && e.date >= todayIso() && e.date <= (state.cachedTo || state.lastDay)
     && (!filtered || passes(e)));
 }
 
 function monthReminders() {
   const [y, m] = state.month.split('-').map(Number);
   const start = state.month === todayIso().slice(0, 7) ? todayIso() : `${state.month}-01`;
-  const end = [isoDay(new Date(y, m, 0)), state.lastDay].sort()[0];
+  const end = [isoDay(new Date(y, m, 0)), state.cachedTo || state.lastDay].sort()[0];
   return bookingReminders(state.all, state.alerts, start, end).filter(({ event: e }) => passes(e));
 }
 
@@ -98,7 +143,8 @@ function renderSummary() {
   const list = monthEvents();
   const total = monthEvents({ filtered: false }).length;
   const parts = [];
-  if (!total) parts.push('Il programma di questo mese non è ancora disponibile.');
+  if (state.cachedTo) parts.push(`Eventi fino a ${dayLong(parseDay(state.cachedTo))}, carico gli altri…`);
+  else if (!total) parts.push('Il programma di questo mese non è ancora disponibile.');
   else parts.push(list.length === total ? `${total} eventi da qui a fine mese.` : `${list.length} eventi su ${total} con i filtri scelti.`);
   if (state.lastScan) {
     const d = new Date(state.lastScan);
@@ -158,7 +204,7 @@ function renderCalendar() {
     const book = evs.some((e) => e.booking_required && bookingNotice(e, state.alerts));
     const cls = ['cd', ...extra, past ? 'past' : '', !past && !open ? 'empty' : '', day === now ? 'today' : '',
       book ? 'book' : ''].filter(Boolean).join(' ');
-    const label = `${dayLong(parseDay(day))}: ${evs.length ? `${evs.length} eventi, ${gs.map((g) => GROUPS.find((x) => x.key === g).label).join(', ')}` : 'nessun evento'}${book ? ', da prenotare' : ''}`;
+    const label = `${dayLong(parseDay(day))}: ${state.cachedTo && day > state.cachedTo ? 'in caricamento' : evs.length ? `${evs.length} eventi, ${gs.map((g) => GROUPS.find((x) => x.key === g).label).join(', ')}` : 'nessun evento'}${book ? ', da prenotare' : ''}`;
     const inner = `<span class="n">${parseDay(day).getDate()}</span><span class="ic">${gs.slice(0, 3).map((g) => ICON[g]).join('')}${gs.length > 3 ? `<span class="more">+${gs.length - 3}</span>` : ''}</span>`;
     return open
       ? `<button type="button" class="${cls}" data-row="${r}" data-day="${day}" aria-label="${esc(label)}">${inner}</button>`
@@ -184,6 +230,10 @@ function renderDays() {
   Object.keys(remByDay).forEach((d) => { if (!days.some(([day]) => day === d)) days.push([d, []]); });
   days.sort((a, b) => a[0].localeCompare(b[0]));
   if (!days.length) {
+    if (state.cachedTo && `${state.month}-31` > state.cachedTo) {
+      box.innerHTML = '<p class="mt-8 text-nebbia">Carico gli eventi…</p>';
+      return;
+    }
     const filtered = state.zone || state.gen;
     box.innerHTML = `
       <div class="mt-8 rounded-2xl border border-dashed border-crinale p-8 text-center">
@@ -344,12 +394,14 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-like]'); if (!b) return;
   const id = b.dataset.like;
   const before = state.likes[id] || { likes: 0, liked: false };
+  likedNow.add(id);
   // Aggiorno subito, poi allineo con il database
   state.likes[id] = { liked: !before.liked, likes: before.likes + (before.liked ? -1 : 1) };
   refreshLike(id);
   try { state.likes[id] = await toggleLike(id); }
   catch { state.likes[id] = before; }
   refreshLike(id);
+  if (state.all.length && !state.cachedTo) saveEvents();
 });
 
 // Riga evento. Quelli segnati "da prenotare" in /admin: colore diverso e interlinea stretta
@@ -426,4 +478,6 @@ document.querySelectorAll('dialog').forEach((dlg) => {
   dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
 });
 
-requireAccess().then((ok) => ok && init());
+setupMonths();
+showCached();
+requireAccess().then((ok) => (ok ? init() : hideCached()));
